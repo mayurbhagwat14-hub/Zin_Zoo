@@ -707,6 +707,7 @@ export async function createOrder(userId, dto, bypassRazorpay = false) {
         },
       ],
       note: String(dto.note || ""),
+      restaurantNote: String(dto.restaurantNote || "").trim().slice(0, 300),
       sendCutlery: dto.sendCutlery !== false,
       deliveryFleet: String(dto.deliveryFleet || "standard"),
       scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : null,

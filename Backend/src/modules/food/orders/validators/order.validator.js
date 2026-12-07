@@ -80,6 +80,7 @@ export function validateCreateOrderDto(body) {
         pricing: pricingSchema,
         deliveryFleet: z.string().optional(),
         note: z.string().optional(),
+        restaurantNote: z.string().max(300, 'Restaurant instructions must be 300 characters or less').optional(),
         sendCutlery: z.boolean().optional(),
         // 'razorpay_qr' means COD-style flow, but payment is collected via Razorpay QR at delivery.
         paymentMethod: z.enum(['cash', 'razorpay', 'razorpay_qr', 'card', 'wallet']),

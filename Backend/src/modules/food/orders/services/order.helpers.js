@@ -334,9 +334,12 @@ export async function notifyRestaurantNewOrder(orderDoc) {
         targetOwners,
         {
           title: "New order received",
-          body: `Order #${orderDoc.order_id || orderDoc._id} is waiting for review.`,
+          body: orderDoc.restaurantNote
+            ? `Order #${orderDoc.order_id || orderDoc._id} is waiting for review. Customer note: ${String(orderDoc.restaurantNote).slice(0, 100)}`
+            : `Order #${orderDoc.order_id || orderDoc._id} is waiting for review.`,
           data: {
             type: "new_order",
+            restaurantNote: String(orderDoc.restaurantNote || ""),
             orderId: orderDoc._id.toString(),
             orderMongoId: orderDoc._id?.toString?.() || "",
             link: `/restaurant/orders/${orderDoc._id?.toString?.() || ""}`,

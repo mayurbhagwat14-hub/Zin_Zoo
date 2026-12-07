@@ -342,7 +342,8 @@ export function useOrdersManagement(orders, statusKey, title, moduleType = "food
       // Load logo
       const logoDataUrl = await imageUrlToDataUrl("/zinzoo-logo.png").catch(() => null)
 
-      let estimatedHeight = 230 + (items.length * 5)
+      const restaurantNote = String(order.restaurantNote || "").trim()
+      let estimatedHeight = 230 + (items.length * 5) + (restaurantNote ? 30 : 0)
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: [receiptWidth, estimatedHeight] })
 
       let y = 6
@@ -444,6 +445,17 @@ export function useOrdersManagement(orders, statusKey, title, moduleType = "food
         })
       }
       solidLine(y); y += 4;
+
+      // Customer instructions for the kitchen
+      if (restaurantNote) {
+        setFont(7, "bold")
+        doc.text("Customer Instructions:", margin, y); y += 3.5
+        setFont(6.5, "normal")
+        const noteLines = doc.splitTextToSize(restaurantNote, contentWidth)
+        noteLines.forEach((line) => { doc.text(line, margin, y); y += 3.2 })
+        y += 1
+        solidLine(y); y += 4;
+      }
 
       // --- TOTALS ---
       setFont(6.5, "normal")

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react"
-import { Eye, Printer, ArrowUpDown, Loader2, Check, X, Trash2, RefreshCw, Volume2, Package, Truck, CheckCircle2, Phone, ChevronDown, ChevronUp } from "lucide-react"
+import { Eye, Printer, ArrowUpDown, Loader2, Check, X, Trash2, RefreshCw, Volume2, Package, Truck, CheckCircle2, Phone, ChevronDown, ChevronUp, MessageSquare } from "lucide-react"
 
 const getStatusColor = (orderStatus) => {
   const colors = {
@@ -452,6 +452,12 @@ export default function OrdersTable({
                       ) : (
                         <span className="text-sm text-slate-400 italic">No items found</span>
                       )}
+                      {order.restaurantNote && (
+                        <div className="mt-2 flex items-start gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2 py-1.5 text-xs text-blue-800">
+                          <MessageSquare className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                          <span className="break-words"><span className="font-semibold">Customer instructions:</span> {order.restaurantNote}</span>
+                        </div>
+                      )}
                     </div>
                   </td>
                 )}
@@ -879,6 +885,13 @@ export default function OrdersTable({
                       )}
                     </button>
                   )}
+                </div>
+              )}
+
+              {order.restaurantNote && (
+                <div className="flex items-start gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-2 text-xs text-blue-800">
+                  <MessageSquare className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                  <span className="break-words"><span className="font-semibold">Customer instructions:</span> {order.restaurantNote}</span>
                 </div>
               )}
 

@@ -291,6 +291,19 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order }) {
             </div>
           )}
 
+          {/* Restaurant Instructions (from customer) */}
+          {order.restaurantNote && (
+            <div className="border-t border-slate-200 dark:border-slate-800 pt-4">
+              <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2 flex items-center gap-2">
+                <FileText className="w-4 h-4" />
+                Restaurant Instructions
+              </h3>
+              <div className="bg-blue-50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-200 p-3 rounded-lg text-sm italic border border-blue-100 dark:border-blue-900/50">
+                "{order.restaurantNote}"
+              </div>
+            </div>
+          )}
+
           {/* Order Items */}
           {order.items && Array.isArray(order.items) && order.items.length > 0 && (
             <div className="border-t border-slate-200 dark:border-slate-800 pt-4">

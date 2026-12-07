@@ -238,6 +238,22 @@ export default function Cart() {
       return false
     }
   })
+  // Customer instructions for the restaurant (shown on restaurant side),
+  // kept separate from the delivery-partner note above.
+  const readStoredCartNote = () => {
+    try {
+      if (typeof window === "undefined") return null
+      const raw = window.localStorage.getItem(CART_ORDER_NOTE_STORAGE_KEY)
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  }
+  const [restaurantNote, setRestaurantNote] = useState(() => String(readStoredCartNote()?.restaurantNote || ""))
+  const [showRestaurantNoteInput, setShowRestaurantNoteInput] = useState(() => {
+    const stored = readStoredCartNote()
+    return Boolean(stored?.showRestaurantNoteInput) || String(stored?.restaurantNote || "").trim().length > 0
+  })
   const [showShareModal, setShowShareModal] = useState(false)
   const [sharePayload, setSharePayload] = useState(null)
   const [isEditingRecipient, setIsEditingRecipient] = useState(false)
@@ -637,12 +653,14 @@ export default function Cart() {
         JSON.stringify({
           note,
           showNoteInput,
+          restaurantNote,
+          showRestaurantNoteInput,
         })
       )
     } catch {
       // Ignore storage errors and keep note flow working.
     }
-  }, [note, showNoteInput])
+  }, [note, showNoteInput, restaurantNote, showRestaurantNoteInput])
 
   const handleRecipientEditToggle = () => {
     if (!isEditingRecipient) {
@@ -1856,6 +1874,8 @@ export default function Cart() {
         restaurantName: activeCartTab === 'food' ? (finalRestaurantName || undefined) : undefined,
         pricing: orderPricing,
         note: note || "",
+        // Instructions for the restaurant (cooking/packing) – food orders only.
+        restaurantNote: (activeCartTab === "food" || activeCartTab === "all") ? (restaurantNote || "").trim() : "",
         sendCutlery: sendCutlery !== false,
         paymentMethod: selectedPaymentMethod,
         // `useZone()` can return `null`. Zod expects string/undefined, not null.
@@ -1926,6 +1946,8 @@ export default function Cart() {
         clearCart()
         setNote("")
         setShowNoteInput(false)
+        setRestaurantNote("")
+        setShowRestaurantNoteInput(false)
         try {
           window.localStorage.removeItem(CART_ORDER_NOTE_STORAGE_KEY)
         } catch {
@@ -1960,6 +1982,8 @@ export default function Cart() {
         clearCart()
         setNote("")
         setShowNoteInput(false)
+        setRestaurantNote("")
+        setShowRestaurantNoteInput(false)
         try {
           window.localStorage.removeItem(CART_ORDER_NOTE_STORAGE_KEY)
         } catch {
@@ -2089,6 +2113,8 @@ export default function Cart() {
               clearCart()
               setNote("")
               setShowNoteInput(false)
+              setRestaurantNote("")
+              setShowRestaurantNoteInput(false)
               try {
                 window.localStorage.removeItem(CART_ORDER_NOTE_STORAGE_KEY)
               } catch {
@@ -2497,6 +2523,43 @@ export default function Cart() {
                       {note.length}/240
                     </span>
                   </div>
+                </div>
+              )}
+
+              {/* Instructions for the restaurant (food / combined cart) */}
+              {(activeCartTab === 'food' || activeCartTab === 'all') && (
+                <div className="bg-white dark:bg-[#1a1a1a] px-4 md:px-6 py-4 rounded-2xl shadow-sm border border-slate-100 dark:border-gray-800">
+                  <button
+                    type="button"
+                    onClick={() => setShowRestaurantNoteInput(!showRestaurantNoteInput)}
+                    className="w-full flex items-center gap-2 px-3 md:px-4 py-2 md:py-3 border border-gray-200 dark:border-gray-700 rounded-lg md:rounded-xl text-sm md:text-base text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                  >
+                    <MessageCircle className="h-4 w-4 md:h-5 md:w-5 shrink-0" />
+                    <span className="truncate text-left flex-1">{restaurantNote || "Add instructions for the restaurant"}</span>
+                    {showRestaurantNoteInput ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
+                  </button>
+                  {showRestaurantNoteInput && (
+                    <div className="mt-3">
+                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">
+                        Restaurant instructions
+                      </p>
+                      <textarea
+                        value={restaurantNote}
+                        onChange={(e) => setRestaurantNote(e.target.value)}
+                        placeholder="Eg. Make it less spicy, no onion, extra chutney, pack separately"
+                        className="w-full border border-gray-200 dark:border-gray-700 rounded-lg md:rounded-xl p-3 md:p-4 text-sm md:text-base resize-none h-20 md:h-24 focus:outline-none focus:border-[#F84E04] dark:focus:border-[#F84E04] bg-white dark:bg-[#0a0a0a] text-gray-900 dark:text-gray-100"
+                        maxLength={300}
+                      />
+                      <div className="mt-2 flex items-center justify-between gap-3">
+                        <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                          The restaurant will see this with your order.
+                        </p>
+                        <span className="text-[11px] text-gray-400 dark:text-gray-500 whitespace-nowrap">
+                          {restaurantNote.length}/300
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

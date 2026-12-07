@@ -235,6 +235,8 @@ const groceryOrderSchema = new mongoose.Schema(
             default: []
         },
         note: { type: String, default: '', trim: true },
+        // Customer's instructions for the restaurant (cooking / packing), separate from the delivery note.
+        restaurantNote: { type: String, default: '', trim: true, maxlength: 300 },
         deliveryOtp: { type: String, default: '', select: false },
     },
     {
