@@ -325,29 +325,13 @@ async function createUnifiedOrder(userId, dto) {
   // Trust backend calculation over frontend
   dto.pricing = { ...dto.pricing, ...backendPricingResult.pricing };
 
-  console.log('--- createUnifiedOrder backend payload ---', JSON.stringify(dto.items, null, 2));
   for (const item of dto.items) {
     const mod = item.moduleType || (dto.moduleType !== 'unified' ? dto.moduleType : null);
     if (!mod || !['food', 'grocery', 'accessories'].includes(mod)) {
-      throw new Error(`Invalid or missing module type for item: ${item.name || item.itemId}`);
-    }
-    if (mod === 'food') {
-      const dbItem = await FoodItem.findById(item.itemId);
-      if (!dbItem || dbItem.isAvailable === false) {
-        throw new Error(`Item Out of Stock: ${item.name}`);
-      }
-    } else if (mod === 'grocery') {
-      const dbItem = await GroceryProduct.findById(item.itemId);
-      if (!dbItem || dbItem.isActive === false) {
-        throw new Error(`Item Out of Stock: ${item.name}`);
-      }
-    } else if (mod === 'accessories') {
-      const dbItem = await AccessoriesProduct.findById(item.itemId);
-      if (!dbItem || dbItem.isActive === false) {
-        throw new Error(`Item Out of Stock: ${item.name}`);
-      }
+      throw new ValidationError(`Invalid or missing module type for item: ${item.name || item.itemId}`);
     }
   }
+  // Stock/availability is enforced in createOrder() via assertItemsInStock().
 
   const moduleItems = { food: [], grocery: [], accessories: [] };
   for (const item of dto.items) {
@@ -470,8 +454,67 @@ async function assertPaymentMethodEnabled(paymentMethod) {
 }
 
 // ----- Create order -----
+/**
+ * Server-side stock guard. The cart only checks stock when an item is ADDED,
+ * so items already sitting in a cart (or requests from old app builds) could
+ * still be ordered after inventory was switched off. Mirrors the rules of
+ * GET /food/stock/validate: item must exist, be available/active, (food) be
+ * approved, and have enough quantity for the requested amount.
+ */
+async function assertItemsInStock(items, defaultModuleType) {
+  if (!Array.isArray(items) || items.length === 0) return;
+
+  // Sum requested quantity per module+item (same item can appear as variants).
+  const requested = new Map();
+  for (const item of items) {
+    const mod =
+      item.moduleType ||
+      (defaultModuleType && !['all', 'unified'].includes(defaultModuleType) ? defaultModuleType : 'food');
+    const rawId = item.itemId || item.id || item._id;
+    if (!rawId || !mongoose.Types.ObjectId.isValid(String(rawId))) {
+      throw new ValidationError(`Invalid item: ${item.name || rawId || 'unknown'}`);
+    }
+    const key = `${mod}:${String(rawId)}`;
+    const prev = requested.get(key);
+    requested.set(key, {
+      mod,
+      id: String(rawId),
+      name: item.name || prev?.name || 'Item',
+      qty: (prev?.qty || 0) + Math.max(1, Number(item.quantity) || 1),
+    });
+  }
+
+  const models = { food: FoodItem, grocery: GroceryProduct, accessories: AccessoriesProduct };
+
+  for (const { mod, id, name, qty } of requested.values()) {
+    const Model = models[mod];
+    if (!Model) continue;
+    const dbItem = await Model.findById(id)
+      .select('name isAvailable isActive approvalStatus quantity')
+      .lean();
+
+    const available =
+      !!dbItem &&
+      (mod === 'food'
+        ? dbItem.isAvailable !== false && dbItem.approvalStatus === 'approved'
+        : dbItem.isActive !== false);
+    const stock = Math.max(0, Number(dbItem?.quantity) || 0);
+
+    if (!available || stock <= 0) {
+      throw new ValidationError(`${dbItem?.name || name} is currently out of stock. Please remove it from your cart.`);
+    }
+    if (qty > stock) {
+      throw new ValidationError(`Only ${stock} of ${dbItem?.name || name} available in stock.`);
+    }
+  }
+}
+
 export async function createOrder(userId, dto, bypassRazorpay = false) {
   await assertPaymentMethodEnabled(dto.paymentMethod);
+  // Top-level calls only; unified sub-orders were already validated.
+  if (!bypassRazorpay) {
+    await assertItemsInStock(dto.items, dto.moduleType);
+  }
   if (dto.moduleType === 'all' || dto.moduleType === 'unified') {
     return await createUnifiedOrder(userId, dto);
   }
